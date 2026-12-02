@@ -27,6 +27,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           content: string
@@ -67,6 +68,7 @@ export type Database = {
           position: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean | null
           bio?: string | null
@@ -107,6 +109,7 @@ export type Database = {
           status: Database["public"]["Enums"]["field_closure_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           closure_date: string
           created_at?: string
@@ -139,6 +142,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           created_at?: string
@@ -166,6 +170,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -200,6 +205,7 @@ export type Database = {
           updated_at: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean | null
           created_at?: string
@@ -241,6 +247,7 @@ export type Database = {
           twizzit_id: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean | null
           age_group?: string | null
@@ -300,6 +307,7 @@ export type Database = {
           twizzit_id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           away_team_name?: string | null
@@ -357,6 +365,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -387,6 +396,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: Database["public"]["Enums"]["vacancy_category"]
           contact_email: string
@@ -432,6 +442,7 @@ export type Database = {
           position: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string | null
@@ -456,9 +467,12 @@ export type Database = {
       }
     }
     Functions: {
-      call_sync_twizzit_events: { Args: never; Returns: undefined }
+      call_sync_twizzit_events: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       get_cron_jobs: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active: boolean
           jobid: number
@@ -467,7 +481,7 @@ export type Database = {
         }[]
       }
       get_current_user_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
       }
       has_role: {
