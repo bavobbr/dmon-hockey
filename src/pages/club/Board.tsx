@@ -4,8 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { supabase } from "@/integrations/supabase/client";
 import { UserCheck, Mail, Phone } from "lucide-react";
 const organogramAsset = { url: "/images/club-organization-2026.png" };
-const sportieveCelAsset = { url: "/images/sportieve-cel-2026.png" };
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+const sportieveCelAsset = { url: "/images/sportieve-cel-medewerkers-2026-12.png" };
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { BoardPageJsonLd } from "@/components/JsonLd";
 
@@ -117,21 +118,22 @@ const Board = () => {
             <CardContent>
               <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogTrigger asChild>
-                  <div className="cursor-pointer hover:opacity-90 transition-opacity">
+                  <Button variant="ghost" aria-label="Vergroot het organigram van de sportieve cel en medewerkers" className="h-auto w-full p-0 hover:bg-transparent hover:opacity-90 hover:translate-y-0">
                     <img
                       src={sportieveCelAsset.url}
                       alt="Sportieve cel en Medewerkers D-mon Hockey Club"
                       loading="lazy"
                       className="w-full h-auto rounded-lg shadow-lg border max-h-[600px] object-contain"
                     />
-                  </div>
+                  </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-7xl max-h-[90vh] p-2">
-                  <div className="overflow-auto">
+                <DialogContent aria-describedby={undefined} className="w-[calc(100%-2rem)] max-w-7xl max-h-[90dvh] p-2">
+                  <DialogTitle className="sr-only">Sportieve cel en medewerkers</DialogTitle>
+                  <div className="max-h-[85dvh] overflow-auto">
                     <img
                       src={sportieveCelAsset.url}
                       alt="Sportieve cel en Medewerkers D-mon Hockey Club (Vergroot)"
-                      className="w-full h-auto"
+                      className="w-full min-w-[1000px] h-auto"
                     />
                   </div>
                 </DialogContent>
