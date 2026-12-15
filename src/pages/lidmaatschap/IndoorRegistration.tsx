@@ -3,9 +3,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/lib/router-compat";
-import { AlertCircle, ArrowRight, ExternalLink, Info, Users } from "lucide-react";
-
-const SENIOR_FORM_URL = "https://twizzit.com/go/dmon-indoor-2026-senior";
+import { AlertCircle, ArrowRight, Info, Users } from "lucide-react";
 
 const IndoorRegistration = () => {
   return (
@@ -47,7 +45,6 @@ const IndoorRegistration = () => {
               <div className="rounded-lg bg-muted p-4"><p className="text-sm text-muted-foreground">Seniors, volledige reeks</p><p className="text-2xl font-bold">€45</p></div>
               <div className="rounded-lg bg-muted p-4"><p className="text-sm text-muted-foreground">Beschikbare plaatsen</p><p className="text-2xl font-bold">15</p></div>
             </div>
-            <Button asChild size="lg"><a href={SENIOR_FORM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2">Open het Twizzit-formulier voor seniors<ExternalLink className="h-4 w-4" /></a></Button>
             <Button asChild variant="ghost"><Link to="/sportief/indoor-hockey" className="inline-flex items-center gap-2">Terug naar alle winterstopinformatie<ArrowRight className="h-4 w-4" /></Link></Button>
           </CardContent>
         </Card>
