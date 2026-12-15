@@ -24,7 +24,6 @@ import {
   Users,
 } from "lucide-react";
 
-const SENIOR_FORM_URL = "https://twizzit.com/go/dmon-indoor-2026-senior";
 const SECOND_HAND_URL = "https://www.facebook.com/share/g/19e6icd1G4/";
 const R2 = "https://pub-5b8aee7e2e414ce7b4916802c52b86f6.r2.dev";
 
@@ -98,11 +97,6 @@ const IndoorHockey = () => {
               Van eind november tot eind februari schakelen de outdoortrainingen en officiële wedstrijden terug. Met indoor vanaf U9, indoortrainingen voor seniors en het wintercriterium voor U6-U8 blijven onze spelers actief.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button asChild variant="secondary" size="lg">
-                <a href={SENIOR_FORM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2">
-                  Indoor seniors inschrijven <ExternalLink className="h-4 w-4" />
-                </a>
-              </Button>
               <Button asChild size="lg" variant="outline" className="border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
                 <a href="#senioren" className="inline-flex items-center gap-2">
                   Bekijk het seniorenaanbod <ArrowRight className="h-4 w-4" />
@@ -280,7 +274,6 @@ const IndoorHockey = () => {
                 </div>
                 <p className="text-sm text-muted-foreground">Alle trainingen lopen van 13u tot 15u. Op 20 december kan het uur afwijken.</p>
                 <div className="rounded-lg bg-primary/5 p-4"><p className="font-semibold text-primary">Inschrijven ten laatste op 29 november 2026</p></div>
-                <Button asChild size="lg"><a href={SENIOR_FORM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2">Schrijf in via Twizzit<ExternalLink className="h-4 w-4" /></a></Button>
               </CardContent>
             </Card>
           </section>
@@ -326,7 +319,6 @@ const IndoorHockey = () => {
                     <li>Er zijn 15 plaatsen. Vol is vol.</li>
                   </ul>
                   <div className="rounded-lg border border-border p-4"><p className="text-sm text-muted-foreground">Volledige reeks</p><p className="text-3xl font-bold">€45</p></div>
-                  <Button asChild size="lg"><a href={SENIOR_FORM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2">Schrijf in via Twizzit<ExternalLink className="h-4 w-4" /></a></Button>
                 </CardContent>
               </Card>
             </div>
@@ -357,7 +349,7 @@ const IndoorHockey = () => {
           </section>
         </div>
       </div>
-      <PageCta title="Klaar voor de zaal?" text="Seniors kunnen nog inschrijven tot 29 november 2026." actions={<Button asChild size="lg" variant="secondary" className="font-semibold"><a href={SENIOR_FORM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2">Schrijf je in voor indoor seniors<ExternalLink className="h-4 w-4" /></a></Button>} />
+      <PageCta title="Klaar voor de zaal?" text="Seniors kunnen nog inschrijven tot 29 november 2026." actions={null} />
     </div>
   );
 };
