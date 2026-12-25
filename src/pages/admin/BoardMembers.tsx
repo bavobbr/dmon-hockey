@@ -28,8 +28,7 @@ const BoardMembers = () => {
   const fetchBoardMembers = useCallback(async () => {
     try {
       const { data, error } = await supabase
-        .from('board_members')
-        .select('*')
+        .rpc('admin_list_board_members')
         .order('order_index', { ascending: true });
 
       if (error) throw error;

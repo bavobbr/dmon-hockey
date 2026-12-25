@@ -9,9 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Bot, Send, User, ExternalLink, Loader2, MessageSquarePlus, ChevronDown, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import ReactMarkdown from "react-markdown";
-
-const API_URL = "https://fih-rag-api-282549120912.europe-west1.run.app/chat";
-const API_KEY = "some_secret_key";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Message {
   role: "user" | "assistant";
@@ -28,6 +26,9 @@ interface ChatHistory {
   role: "user" | "assistant";
   content: string;
 }
+
+const isRateLimited = (error: unknown): boolean =>
+  (error as { context?: { status?: number } } | null)?.context?.status === 429;
 
 export default function RulesAgent() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -67,25 +68,11 @@ export default function RulesAgent() {
     try {
       const history = buildHistory();
       
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": API_KEY
-        },
-        body: JSON.stringify({
-          query: userMessage,
-          history: history,
-          country: "BEL"
-        })
+      const { data, error } = await supabase.functions.invoke("rules-chat", {
+        body: { query: userMessage, history },
       });
+      if (error) throw error;
 
-      if (!response.ok) {
-        throw new Error(`API error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      
       // Add assistant response to chat
       const assistantMessage: Message = {
         role: "assistant",
@@ -103,7 +90,9 @@ export default function RulesAgent() {
       console.error("Chat error:", error);
       toast({
         title: "Fout",
-        description: "Er ging iets mis bij het ophalen van het antwoord. Probeer het opnieuw.",
+        description: isRateLimited(error)
+          ? "Je hebt even te veel vragen gesteld. Probeer het over enkele minuten opnieuw."
+          : "Er ging iets mis bij het ophalen van het antwoord. Probeer het opnieuw.",
         variant: "destructive"
       });
       // Remove the user message if the request failed
@@ -289,6 +278,7 @@ export default function RulesAgent() {
                 onKeyDown={handleKeyDown}
                 placeholder="Stel een vraag over hockeyregels..."
                 disabled={isLoading}
+                maxLength={500}
                 className="flex-1"
               />
               <Button 

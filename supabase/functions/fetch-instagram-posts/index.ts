@@ -12,7 +12,9 @@ serve(async (req) => {
   }
 
   try {
-    const { limit = 5 } = await req.json().catch(() => ({ limit: 5 }));
+    const body = await req.json().catch(() => null);
+    const requested = Number(body?.limit ?? 5);
+    const limit = Number.isInteger(requested) ? Math.min(Math.max(requested, 1), 25) : 5;
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -55,7 +57,7 @@ serve(async (req) => {
         fetch(`${supabaseUrl}/functions/v1/refresh-instagram-token`, {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${supabaseServiceKey}`,
+            'x-cron-secret': Deno.env.get('CRON_SECRET') ?? '',
             'Content-Type': 'application/json'
           }
         }).catch(err => console.error('Background refresh failed:', err));
