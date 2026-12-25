@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { authorize, defaultAuthDeps } from "../_shared/auth.ts";
 
 interface TwizzitTeam {
   id: number;
@@ -246,6 +247,14 @@ serve(async (req) => {
   }
 
   try {
+    const auth = await authorize(req, defaultAuthDeps(supabase));
+    if (!auth.ok) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: auth.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const requestUrl = new URL(req.url);
     const limitParam = requestUrl.searchParams.get("limit");
     const limit =
