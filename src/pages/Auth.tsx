@@ -13,18 +13,18 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { user, isAdmin, isModerator } = useAuth();
+  const { user, isAdmin, isModerator, loading: authLoading } = useAuth();
 
   useEffect(() => {
-    // Redirect authenticated users
-    if (user) {
+    // Redirect authenticated users, once their role is known
+    if (user && !authLoading) {
       if (isAdmin || isModerator) {
         navigate("/admin");
       } else {
         navigate("/");
       }
     }
-  }, [user, isAdmin, isModerator, navigate]);
+  }, [user, isAdmin, isModerator, authLoading, navigate]);
 
   const signUp = async (email: string, password: string) => {
     const redirectUrl = `${window.location.origin}/`;

@@ -30,64 +30,57 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [knownRole, setKnownRole] = useState<{ userId: string; role: string | null } | null>(null);
+
+  const user = session?.user ?? null;
+  const userId = user?.id;
+  const accessToken = session?.access_token;
 
   useEffect(() => {
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          // Fetch user role
-          setTimeout(() => {
-            fetchUserRole(session.user.id);
-          }, 0);
-        } else {
-          setUserRole(null);
-        }
-        setLoading(false);
-      }
-    );
-
-    // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const update = (session: Session | null) => {
       setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        fetchUserRole(session.user.id);
-      }
-      setLoading(false);
-    });
+      setSessionChecked(true);
+    };
+    // Set up auth state listener FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => update(session));
+    // THEN check for existing session
+    supabase.auth.getSession().then(({ data: { session } }) => update(session));
 
     return () => subscription.unsubscribe();
   }, []);
 
-  const fetchUserRole = async (userId: string) => {
-    try {
+  // Fetch the role for each new login, and again when the token is renewed.
+  useEffect(() => {
+    if (!userId) return;
+    let current = true;
+    const fetchUserRole = async () => {
       const { data, error } = await supabase
         .from('user_roles')
         .select('role')
         .eq('user_id', userId)
         .single();
-      
+      if (!current) return;
       if (error) {
         console.error('Error fetching user role:', error);
+        // Keep a role we already know: a brief failure must not close an open page.
+        setKnownRole((known) => (known?.userId === userId ? known : { userId, role: null }));
         return;
       }
-      
-      setUserRole(data?.role || 'member');
-    } catch (error) {
-      console.error('Error fetching user role:', error);
-      setUserRole('member');
-    }
-  };
+      setKnownRole({ userId, role: data?.role || 'member' });
+    };
+    fetchUserRole();
+    return () => {
+      current = false;
+    };
+  }, [userId, accessToken]);
 
+  // Loading lasts until the role is known: until then, nobody can tell which
+  // pages this user may open.
+  const roleKnown = !!userId && knownRole?.userId === userId;
+  const loading = !sessionChecked || (!!userId && !roleKnown);
+  const userRole = roleKnown ? knownRole.role : null;
   const isAdmin = userRole === 'admin';
   const isModerator = userRole === 'moderator' || isAdmin;
 
