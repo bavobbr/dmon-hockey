@@ -42,8 +42,7 @@ const BoardMemberForm = () => {
     if (!id) return;
     try {
       const { data, error } = await supabase
-        .from('board_members')
-        .select('*')
+        .rpc('admin_list_board_members')
         .eq('id', id)
         .single();
 
