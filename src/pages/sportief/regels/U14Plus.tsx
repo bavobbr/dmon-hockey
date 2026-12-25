@@ -142,7 +142,7 @@ const U14PlusRules = () => {
                 <h4 className="font-semibold mb-3">Start To Hockey - Spelregels</h4>
                 <div className="aspect-video">
                   <iframe 
-                    src="//www.slideshare.net/slideshow/embed_code/key/4N3oTp9LQrJj3K" 
+                    src="https://www.slideshare.net/slideshow/embed_code/key/4N3oTp9LQrJj3K" 
                     width="100%" 
                     height="100%" 
                     frameBorder={0} 
