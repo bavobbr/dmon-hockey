@@ -76,7 +76,9 @@ export async function buildTeamRows(
     rows.push({
       twizzit_id: team.id,
       name: team.name,
-      description: team["short-name"] ? `Short name: ${team["short-name"]}` : null,
+      description: team["short-name"]
+        ? `Short name: ${team["short-name"]}`
+        : null,
       age_group: extractAgeGroup(team.name),
       season: team.season?.name || null,
       image_url: team.image || null,

@@ -18,7 +18,10 @@ const supabase = createClient(env("SUPABASE_URL"), serviceKey);
 Deno.serve((req) =>
   handleChat(req, {
     visitorId: (r) =>
-      hashVisitor(r.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown", serviceKey),
+      hashVisitor(
+        r.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown",
+        serviceKey,
+      ),
     async consume(key, max, windowSeconds) {
       const { data, error } = await supabase.rpc("consume_rate_limit", {
         _key: key,
@@ -35,5 +38,5 @@ Deno.serve((req) =>
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(60_000),
       }),
-  })
+  }),
 );

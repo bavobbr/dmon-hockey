@@ -10,13 +10,14 @@ export type AuthDeps = {
 };
 
 export type AuthResult =
-  | { ok: true; via: "cron" | "staff" }
-  | { ok: false; status: 401 | 403 };
+  { ok: true; via: "cron" | "staff" } | { ok: false; status: 401 | 403 };
 
 const STAFF_ROLES = ["admin", "moderator"];
 
 const sha256 = async (value: string): Promise<Uint8Array> =>
-  new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+  new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
+  );
 
 // Comparing digests keeps the time independent of where the values differ.
 async function secretsMatch(given: string, expected: string): Promise<boolean> {
@@ -24,13 +25,22 @@ async function secretsMatch(given: string, expected: string): Promise<boolean> {
   return a.reduce((diff, byte, i) => diff | (byte ^ b[i]), 0) === 0;
 }
 
-export async function authorize(req: Request, deps: AuthDeps): Promise<AuthResult> {
+export async function authorize(
+  req: Request,
+  deps: AuthDeps,
+): Promise<AuthResult> {
   const givenSecret = req.headers.get("x-cron-secret");
-  if (givenSecret && deps.cronSecret && (await secretsMatch(givenSecret, deps.cronSecret))) {
+  if (
+    givenSecret &&
+    deps.cronSecret &&
+    (await secretsMatch(givenSecret, deps.cronSecret))
+  ) {
     return { ok: true, via: "cron" };
   }
 
-  const token = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  const token = req.headers
+    .get("authorization")
+    ?.match(/^Bearer\s+(\S+)$/i)?.[1];
   const userId = token ? await deps.getUserId(token) : null;
   if (!userId) return { ok: false, status: 401 };
 
@@ -46,7 +56,7 @@ export function defaultAuthDeps(admin: SupabaseClient): AuthDeps {
     cronSecret: Deno.env.get("CRON_SECRET"),
     async getUserId(token) {
       const { data, error } = await admin.auth.getUser(token);
-      return error ? null : data.user?.id ?? null;
+      return error ? null : (data.user?.id ?? null);
     },
     async getRole(userId) {
       const { data, error } = await admin

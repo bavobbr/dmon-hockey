@@ -29,7 +29,10 @@ export function withSecurityHeaders(response: Response): Response {
   headers.set("X-Content-Type-Options", "nosniff");
   if (headers.get("content-type")?.includes("text/html")) {
     headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-    headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    headers.set(
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=()",
+    );
     headers.set("Content-Security-Policy", ENFORCED_CSP);
     headers.set("Content-Security-Policy-Report-Only", REPORT_ONLY_CSP);
   }
