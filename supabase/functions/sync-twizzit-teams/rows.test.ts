@@ -103,3 +103,24 @@ Deno.test("a failed contact lookup fails the whole build", async () => {
     "Twizzit request failed",
   );
 });
+Deno.test(
+  "an answer that is not a list fails the build instead of erasing names",
+  async () => {
+    for (const broken of [
+      "/group-contacts?group-ids[]=2",
+      "/contacts?contact-ids[]=12",
+    ]) {
+      const { getJson } = source();
+      await assertRejects(
+        () =>
+          buildTeamRows(teams, (path) =>
+            path === broken
+              ? Promise.resolve({ error: "quota" })
+              : getJson(path),
+          ),
+        Error,
+        "Unexpected answer",
+      );
+    }
+  },
+);

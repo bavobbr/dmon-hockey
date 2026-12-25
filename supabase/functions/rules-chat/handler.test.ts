@@ -190,3 +190,14 @@ Deno.test(
     assertEquals(id.includes("203.0.113"), false);
   },
 );
+Deno.test(
+  "an API answer without text is an error, so it cannot block the conversation",
+  async () => {
+    for (const answer of [undefined, null, "", 5]) {
+      const { post } = setup({
+        callApi: () => Promise.resolve(Response.json({ ...apiAnswer, answer })),
+      });
+      assertEquals(await status(post({ query: "x" })), 502);
+    }
+  },
+);

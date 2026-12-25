@@ -102,6 +102,9 @@ export async function handleChat(
       throw new Error(`Rules API answered ${res.status}`);
     }
     const data = await res.json();
+    if (typeof data.answer !== "string" || !data.answer.trim()) {
+      throw new Error("Rules API returned no answer");
+    }
     const docs: { metadata?: { source_file?: unknown } }[] = Array.isArray(
       data.source_docs,
     )

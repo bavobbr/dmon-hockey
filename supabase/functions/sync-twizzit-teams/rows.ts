@@ -27,6 +27,13 @@ export type TeamRow = {
 const TRAINER_FUNCTION_ID = 242098;
 const COACH_FUNCTION_ID = 242093;
 
+// A reply that is not a list (an error object, say) must not be read as "no data".
+const asList = (data: unknown, path: string): unknown[] => {
+  if (!Array.isArray(data))
+    throw new Error(`Unexpected answer from Twizzit: ${path}`);
+  return data;
+};
+
 const extractAgeGroup = (teamName: string): string | null => {
   const match = teamName.match(/U(\d+)/i);
   return match ? `U${match[1]}` : null;
@@ -47,8 +54,10 @@ export async function buildTeamRows(
   const contactName = (contactId: number): Promise<string | null> => {
     let lookup = nameLookups.get(contactId);
     if (!lookup) {
-      lookup = getJson(`/contacts?contact-ids[]=${contactId}`).then((data) => {
-        const name = Array.isArray(data) ? data[0]?.name : null;
+      const path = `/contacts?contact-ids[]=${contactId}`;
+      lookup = getJson(path).then((data) => {
+        const [contact] = asList(data, path) as { name?: unknown }[];
+        const name = contact?.name;
         return typeof name === "string" && name.trim() ? name : null;
       });
       nameLookups.set(contactId, lookup);
@@ -58,8 +67,8 @@ export async function buildTeamRows(
 
   const rows: TeamRow[] = [];
   for (const team of teams) {
-    const data = await getJson(`/group-contacts?group-ids[]=${team.id}`);
-    const contacts: GroupContact[] = Array.isArray(data) ? data : [];
+    const path = `/group-contacts?group-ids[]=${team.id}`;
+    const contacts = asList(await getJson(path), path) as GroupContact[];
     const namesFor = async (functionId: number): Promise<string | null> => {
       const names = await Promise.all(
         contacts

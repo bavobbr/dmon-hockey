@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { authorize, defaultAuthDeps } from "../_shared/auth.ts";
 import { buildTeamRows, type TwizzitTeam } from "./rows.ts";
+import { chooseSeason, type TwizzitSeason } from "./seasons.ts";
 
 const log = (msg: string, obj?: Record<string, unknown>): void =>
   console.log(
@@ -51,158 +52,7 @@ if (!twizzitUsername || !twizzitPassword || !twizzitOrgId) {
 
 const TWIZZIT_API_BASE = "https://app.twizzit.com/v2/api";
 
-// Last-resort fallback (season 2025-2026) if Twizzit gives us nothing usable.
-const FALLBACK_SEASON_ID = 51270;
 const envSeasonId = Deno.env.get("TWIZZIT_SEASON_ID");
-
-interface TwizzitSeason {
-  id: number;
-  name?: string;
-  active?: boolean;
-  "current-organizations"?: string[];
-  organizations?: string[];
-  "start-date"?: string;
-  "end-date"?: string;
-  startDate?: string;
-  endDate?: string;
-}
-
-const seasonStart = (s: TwizzitSeason): string | null =>
-  s["start-date"] ?? s.startDate ?? null;
-const seasonEnd = (s: TwizzitSeason): string | null =>
-  s["end-date"] ?? s.endDate ?? null;
-
-const fetchSeasons = async (
-  token: string,
-  rid: string
-): Promise<TwizzitSeason[]> => {
-  const url = `${TWIZZIT_API_BASE}/seasons?organization-ids[]=${twizzitOrgId}`;
-  log("seasons.request", { rid, url });
-
-  try {
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    log("seasons.response", { rid, status: res.status, ok: res.ok });
-
-    if (!res.ok) {
-      const preview = await res.text().catch(() => "<unreadable>");
-      err("seasons.failed", {
-        rid,
-        status: res.status,
-        bodyPreview: preview?.slice(0, 500),
-      });
-      return [];
-    }
-
-    const data = await res.json();
-    const seasons: TwizzitSeason[] = Array.isArray(data)
-      ? data
-      : data?.seasons ?? [];
-    log("seasons.parsed", {
-      rid,
-      count: seasons.length,
-      sample: seasons.slice(0, 5).map((s) => ({
-        id: s?.id,
-        name: s?.name,
-        start: seasonStart(s),
-        end: seasonEnd(s),
-      })),
-    });
-    return seasons.filter((s) => typeof s?.id === "number");
-  } catch (e) {
-    err("seasons.error", { rid, error: e instanceof Error ? e.message : e });
-    return [];
-  }
-};
-
-const resolveSeasonId = (
-  requestedSeasonId: string | null,
-  seasons: TwizzitSeason[]
-): { seasonId: number | null; seasonName: string | null; source: string } => {
-  const named = (id: number | null) => {
-    const match = seasons.find((s) => s.id === id);
-    return match?.name ?? null;
-  };
-
-  // 1. Explicit request parameter wins.
-  if (requestedSeasonId) {
-    const parsed = Number.parseInt(requestedSeasonId, 10);
-    if (!Number.isNaN(parsed) && parsed > 0) {
-      return { seasonId: parsed, seasonName: named(parsed), source: "param" };
-    }
-  }
-
-  // 2. Environment override (TWIZZIT_SEASON_ID) for manual pinning.
-  if (envSeasonId) {
-    const parsed = Number.parseInt(envSeasonId, 10);
-    if (!Number.isNaN(parsed) && parsed > 0) {
-      return { seasonId: parsed, seasonName: named(parsed), source: "env" };
-    }
-  }
-
-  // 3. Season currently linked to our organization.
-  // Twizzit marks EVERY season as active:true, so `active` is useless here.
-  // `current-organizations` only contains our org id for the running season.
-  const currentForOrg = seasons.filter((s) =>
-    (s["current-organizations"] ?? []).some(
-      (org) => String(org).trim() === String(twizzitOrgId)
-    )
-  );
-  if (currentForOrg.length > 0) {
-    const pick = [...currentForOrg].sort((a, b) => {
-      const aTs = Date.parse(seasonStart(a) ?? "") || 0;
-      const bTs = Date.parse(seasonStart(b) ?? "") || 0;
-      return bTs - aTs || b.id - a.id;
-    })[0];
-    return {
-      seasonId: pick.id,
-      seasonName: pick.name ?? null,
-      source: "twizzit-current-organizations",
-    };
-  }
-
-  // 4. Season that contains today's date.
-  const now = Date.now();
-  const current = seasons.find((s) => {
-    const start = seasonStart(s);
-    const end = seasonEnd(s);
-    if (!start || !end) return false;
-    const startTs = Date.parse(start);
-    const endTs = Date.parse(end);
-    if (Number.isNaN(startTs) || Number.isNaN(endTs)) return false;
-    return startTs <= now && now <= endTs;
-  });
-  if (current) {
-    return {
-      seasonId: current.id,
-      seasonName: current.name ?? null,
-      source: "twizzit-active",
-    };
-  }
-
-  // 4. Most recently started season.
-  const sorted = [...seasons].sort((a, b) => {
-    const aTs = Date.parse(seasonStart(a) ?? "") || 0;
-    const bTs = Date.parse(seasonStart(b) ?? "") || 0;
-    return bTs - aTs || b.id - a.id;
-  });
-  if (sorted.length > 0) {
-    return {
-      seasonId: sorted[0].id,
-      seasonName: sorted[0].name ?? null,
-      source: "twizzit-latest",
-    };
-  }
-
-  // 5. Hardcoded fallback.
-  return {
-    seasonId: FALLBACK_SEASON_ID,
-    seasonName: null,
-    source: "fallback",
-  };
-};
-
 
 serve(async (req) => {
   const rid = crypto.randomUUID();
@@ -281,25 +131,39 @@ serve(async (req) => {
       throw new Error("No authentication token returned");
     }
 
-    // RESOLVE SEASON (dynamic: explicit param > env > active season from Twizzit > fallback)
-    const seasons = await fetchSeasons(token, rid);
+    const getJson = async (path: string): Promise<unknown> => {
+      const res = await fetch(
+        `${TWIZZIT_API_BASE}${path}${path.includes("?") ? "&" : "?"}organization-ids[]=${twizzitOrgId}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      log("twizzit.response", { rid, path, status: res.status });
+      if (!res.ok) throw new Error(`Twizzit request failed: ${res.status}`);
+      return res.json();
+    };
+
+    const getSeasons = async (): Promise<TwizzitSeason[]> => {
+      const data = await getJson("/seasons");
+      const list = Array.isArray(data)
+        ? data
+        : (data as { seasons?: unknown } | null)?.seasons;
+      if (!Array.isArray(list)) throw new Error("Unexpected answer from Twizzit: /seasons");
+      return list.filter((s) => typeof s?.id === "number");
+    };
 
     if (requestUrl.searchParams.get("seasons") === "1") {
       return new Response(
-        JSON.stringify({ success: true, seasons }, null, 2),
+        JSON.stringify({ success: true, seasons: await getSeasons() }, null, 2),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const seasonResolution = resolveSeasonId(
-      requestUrl.searchParams.get("season-id"),
-      seasons
-    );
+    const seasonResolution = await chooseSeason({
+      requested: requestUrl.searchParams.get("season-id"),
+      pinned: envSeasonId,
+      orgId: String(twizzitOrgId),
+      getSeasons,
+    });
     log("season.resolved", { rid, ...seasonResolution });
-
-    if (!seasonResolution.seasonId) {
-      throw new Error("Could not determine a Twizzit season id");
-    }
 
     // FETCH TEAMS
     const teamsUrl = `${TWIZZIT_API_BASE}/groups?organization-ids[]=${twizzitOrgId}&season-id=${seasonResolution.seasonId}&group-type=1&limit=100&page=1`;
@@ -340,16 +204,6 @@ serve(async (req) => {
       count: teams.length,
       sample_ids: teams.slice(0, 5).map((t) => t?.id ?? null),
     });
-
-    const getJson = async (path: string): Promise<unknown> => {
-      const res = await fetch(
-        `${TWIZZIT_API_BASE}${path}&organization-ids[]=${twizzitOrgId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      log("twizzit.response", { rid, path, status: res.status });
-      if (!res.ok) throw new Error(`Twizzit request failed: ${res.status}`);
-      return res.json();
-    };
 
     const rows = await buildTeamRows(teams, getJson);
     log("rows.mapped", { rid, count: rows.length });

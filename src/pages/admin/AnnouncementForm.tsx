@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { NEWS_IMAGE_TYPES, newsImageProblem } from '@/lib/newsImage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -124,12 +125,18 @@ const AnnouncementForm = () => {
   const imageHandler = useCallback(() => {
     const input = document.createElement('input');
     input.setAttribute('type', 'file');
-    input.setAttribute('accept', 'image/*');
+    input.setAttribute('accept', NEWS_IMAGE_TYPES.join(','));
     input.click();
 
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return;
+
+      const problem = newsImageProblem(file);
+      if (problem) {
+        toast({ title: 'Afbeelding niet toegevoegd', description: problem, variant: 'destructive' });
+        return;
+      }
 
       try {
         const fileExt = file.name.split('.').pop();
