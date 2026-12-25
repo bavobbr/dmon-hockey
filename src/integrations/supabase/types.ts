@@ -193,6 +193,25 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limits: {
+        Row: {
+          hits: number
+          key: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          hits: number
+          key: string
+          window_start: string
+        }
+        Update: {
+          hits?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       sponsors: {
         Row: {
           active: boolean | null
@@ -241,7 +260,6 @@ export type Database = {
           id: string
           image_url: string | null
           name: string
-          raw: Json | null
           season: string | null
           team_manager: string | null
           twizzit_id: number | null
@@ -258,7 +276,6 @@ export type Database = {
           id?: string
           image_url?: string | null
           name: string
-          raw?: Json | null
           season?: string | null
           team_manager?: string | null
           twizzit_id?: number | null
@@ -274,7 +291,6 @@ export type Database = {
           id?: string
           image_url?: string | null
           name?: string
-          raw?: Json | null
           season?: string | null
           team_manager?: string | null
           twizzit_id?: number | null
@@ -286,7 +302,6 @@ export type Database = {
         Row: {
           address: string | null
           away_team_name: string | null
-          contacts: Json | null
           created_at: string
           description: string | null
           end_at: string
@@ -298,8 +313,6 @@ export type Database = {
           is_home_game: boolean | null
           meeting_time: string | null
           name: string
-          raw: Json | null
-          resources: Json | null
           score: string | null
           score_details: string | null
           series: string | null
@@ -311,7 +324,6 @@ export type Database = {
         Insert: {
           address?: string | null
           away_team_name?: string | null
-          contacts?: Json | null
           created_at?: string
           description?: string | null
           end_at: string
@@ -323,8 +335,6 @@ export type Database = {
           is_home_game?: boolean | null
           meeting_time?: string | null
           name: string
-          raw?: Json | null
-          resources?: Json | null
           score?: string | null
           score_details?: string | null
           series?: string | null
@@ -335,7 +345,6 @@ export type Database = {
         Update: {
           address?: string | null
           away_team_name?: string | null
-          contacts?: Json | null
           created_at?: string
           description?: string | null
           end_at?: string
@@ -347,8 +356,6 @@ export type Database = {
           is_home_game?: boolean | null
           meeting_time?: string | null
           name?: string
-          raw?: Json | null
-          resources?: Json | null
           score?: string | null
           score_details?: string | null
           series?: string | null
@@ -467,9 +474,31 @@ export type Database = {
       }
     }
     Functions: {
-      call_sync_twizzit_events: {
+      admin_list_board_members: {
         Args: Record<PropertyKey, never>
-        Returns: undefined
+        Returns: {
+          active: boolean | null
+          bio: string | null
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          order_index: number | null
+          phone: string | null
+          photo_url: string | null
+          position: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "board_members"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      consume_rate_limit: {
+        Args: { _key: string; _max: number; _window_seconds: number }
+        Returns: boolean
       }
       get_cron_jobs: {
         Args: Record<PropertyKey, never>
@@ -491,6 +520,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      replace_teams: { Args: { _rows: Json }; Returns: number }
     }
     Enums: {
       app_role: "admin" | "moderator" | "member"
