@@ -56,6 +56,7 @@ const Dashboard = () => {
   const [refreshingToken, setRefreshingToken] = useState(false);
   const [cronJobs, setCronJobs] = useState<CronJob[]>([]);
   const [triggeringJob, setTriggeringJob] = useState<string | null>(null);
+  const [syncingTeams, setSyncingTeams] = useState(false);
 
   const fetchTokenStatus = async () => {
     try {
@@ -124,6 +125,21 @@ const Dashboard = () => {
       setCronJobs(data?.jobs || []);
     } catch (error) {
       console.error('Error fetching cron jobs:', error);
+    }
+  };
+
+  const syncTeams = async () => {
+    if (!window.confirm('Dit vervangt alle ploegen en gebruikt een deel van het maandelijkse Twizzit-tegoed. Doorgaan?')) return;
+    setSyncingTeams(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('sync-twizzit-teams');
+      if (error) throw error;
+      toast.success(`${data.count} ploegen gesynchroniseerd`);
+    } catch (error) {
+      console.error('Team sync error:', error);
+      toast.error('Ploegen synchroniseren mislukt. De bestaande ploegen zijn niet gewijzigd.');
+    } finally {
+      setSyncingTeams(false);
     }
   };
 
@@ -428,6 +444,12 @@ const Dashboard = () => {
                   Beheer Gebruikers
                 </Button>
               </Link>
+            )}
+            {isAdmin && (
+              <Button variant="outline" onClick={syncTeams} disabled={syncingTeams}>
+                <RefreshCw className={`h-4 w-4 mr-2 ${syncingTeams ? 'animate-spin' : ''}`} />
+                {syncingTeams ? 'Bezig...' : 'Teams synchroniseren'}
+              </Button>
             )}
             <Link to="/">
               <Button variant="outline">
