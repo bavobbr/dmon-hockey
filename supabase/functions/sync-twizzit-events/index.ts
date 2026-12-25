@@ -23,8 +23,6 @@ interface TwizzitEvent {
   "score-details"?: string | null;
   series?: string | null;
   "event-groups"?: TwizzitEventGroup[] | null;
-  "event-contacts"?: unknown | null;
-  "event-resources"?: unknown | null;
   _typeId?: number; // local tag set during fetch, not from API
 }
 
@@ -43,10 +41,7 @@ interface EventRow {
   away_team_name: string | null;
   is_home_game: boolean | null;
   event_type_id: number | null;
-  groups: unknown | null;
-  contacts: unknown | null;
-  resources: unknown | null;
-  raw: TwizzitEvent;
+  groups: Pick<TwizzitEventGroup, "groupName" | "isHomeTeam">[] | null;
   updated_at: string;
 }
 
@@ -364,10 +359,11 @@ serve(async (req) => {
           home_team_name: teamInfo.homeTeamName,
           away_team_name: teamInfo.awayTeamName,
           is_home_game: teamInfo.isHomeGame,
-          groups: event["event-groups"] ?? null,
-          contacts: event["event-contacts"] ?? null,
-          resources: event["event-resources"] ?? null,
-          raw: event,
+          // This table is public: store only what the site shows, no Twizzit ids.
+          groups: event["event-groups"]?.map(({ groupName, isHomeTeam }) => ({
+            groupName,
+            isHomeTeam,
+          })) ?? null,
           updated_at: now,
         };
       });
