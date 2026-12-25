@@ -86,15 +86,13 @@ export async function handleChat(
   if (!question) return json(400, { error: "invalid_question" });
 
   try {
-    // The daily total also covers visitors who fake their address. It is counted
-    // last, so one blocked visitor cannot use it up for everyone.
-    const allowed =
-      (await deps.consume(
-        `rules-chat:${await deps.visitorId(req)}`,
-        20,
-        600,
-      )) && (await deps.consume("rules-chat:total", 500, 86400));
-    if (!allowed) return json(429, { error: "rate_limited" });
+    // The daily total bounds the costs. It is counted last, so one blocked
+    // visitor cannot use it up for everyone.
+    const visitor = `rules-chat:${await deps.visitorId(req)}`;
+    if (!(await deps.consume(visitor, 20, 600)))
+      return json(429, { error: "rate_limited" });
+    if (!(await deps.consume("rules-chat:total", 500, 86400)))
+      return json(429, { error: "daily_limit" });
 
     const res = await deps.callApi({ ...question, country: "BEL" });
     if (!res.ok) {
