@@ -50,3 +50,13 @@ test('explains the limit and keeps the question when a visitor asks too much', a
   await expect(page.getByText('Je hebt even te veel vragen gesteld. Probeer het over enkele minuten opnieuw.', { exact: true })).toBeVisible();
   await expect(input).toHaveValue('Wat is een strafcorner?');
 });
+
+test('says to come back tomorrow when the daily total is reached', async ({ page }) => {
+  await page.route('**/functions/v1/rules-chat', route =>
+    route.fulfill({ status: 429, json: { error: 'daily_limit' } }));
+  await page.goto('/sportief/regels-assistent');
+  await typeFirstQuestion(page, 'Wat is een strafcorner?');
+  await page.getByRole('button', { name: 'Vraag versturen' }).click();
+  await expect(page.getByText('De regelsassistent heeft vandaag het maximale aantal vragen beantwoord. Probeer het morgen opnieuw.', { exact: true })).toBeVisible();
+  await expect(page.getByPlaceholder('Stel een vraag over hockeyregels...')).toHaveValue('Wat is een strafcorner?');
+});

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/lib/router-compat';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { functionErrorCode } from '@/lib/functionErrors';
 import { 
   Users, 
   FileText, 
@@ -137,7 +138,12 @@ const Dashboard = () => {
       toast.success(`${data.count} ploegen gesynchroniseerd`);
     } catch (error) {
       console.error('Team sync error:', error);
-      toast.error('Ploegen synchroniseren mislukt. De bestaande ploegen zijn niet gewijzigd.');
+      // Only the sync itself can tell that nothing was replaced; a lost connection cannot.
+      toast.error(
+        (await functionErrorCode(error))
+          ? 'Ploegen synchroniseren mislukt. De bestaande ploegen zijn niet gewijzigd.'
+          : 'Geen antwoord van de synchronisatie. Kijk op de ploegenpagina of de ploegen zijn bijgewerkt voor je het opnieuw probeert.'
+      );
     } finally {
       setSyncingTeams(false);
     }
@@ -161,11 +167,13 @@ const Dashboard = () => {
         return;
       }
       
-      const { error } = await supabase.functions.invoke(functionName, { body });
+      const { data, error } = await supabase.functions.invoke(functionName, { body });
       
       if (error) {
         toast.error(`Job ${jobName} mislukt`);
         console.error('Job error:', error);
+      } else if (functionName === 'sync-twizzit-events') {
+        toast.success(`${data.count} evenementen gesynchroniseerd`);
       } else {
         toast.success(`Job ${jobName} gestart`);
       }

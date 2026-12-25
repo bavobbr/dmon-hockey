@@ -1,12 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { logIn } from "./fixtures/staff";
 
 // Everything Supabase is mocked: no account needed, nothing is read or written.
-const user = {
-  id: "00000000-0000-0000-0000-00000000000a",
-  aud: "authenticated",
-  role: "authenticated",
-  email: "admin@example.test",
-};
 const member = {
   id: "10000000-0000-0000-0000-000000000001",
   name: "Test Voorzitter",
@@ -28,40 +23,24 @@ test("an admin still sees and saves contact details of a board member", async ({
 }) => {
   const writes: { method: string; body: Record<string, unknown> }[] = [];
   const directReads: string[] = [];
-  const session = {
-    access_token: "e30.e30.e30",
-    refresh_token: "r",
-    token_type: "bearer",
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user,
-  };
-  await page.addInitScript(
-    (s) => localStorage.setItem("sb-rtvcsywkkcgakfzsuxgz-auth-token", s),
-    JSON.stringify(session),
-  );
-  await page.route("**/auth/v1/**", (route) => route.fulfill({ json: user }));
-  await page.route("**/rest/v1/**", async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const single = request.headers()["accept"]?.includes("vnd.pgrst.object");
-    if (url.pathname.endsWith("/user_roles"))
-      return route.fulfill({ json: { role: "admin" } });
-    if (url.pathname.endsWith("/rpc/admin_list_board_members"))
-      return route.fulfill({ json: single ? member : [member] });
-    if (url.pathname.endsWith("/board_members")) {
+  await logIn(page, {
+    onRest: async (route, path) => {
+      const request = route.request();
+      const single = request.headers()["accept"]?.includes("vnd.pgrst.object");
+      if (path.endsWith("/rpc/admin_list_board_members")) {
+        await route.fulfill({ json: single ? member : [member] });
+        return true;
+      }
+      if (!path.endsWith("/board_members")) return false;
       if (request.method() === "GET") directReads.push(request.url());
       else if (request.method() !== "HEAD" && request.method() !== "OPTIONS")
         writes.push({ method: request.method(), body: request.postDataJSON() });
-      return route.fulfill({ status: 204, body: "" });
-    }
-    return route.fulfill({ json: [] });
+      await route.fulfill({ status: 204, body: "" });
+      return true;
+    },
   });
 
-  // Enter through the home page: loading an /admin URL directly redirects before the role is known.
-  await page.goto("/");
-  await page.locator('a[href="/admin"]').first().click();
-  await page.locator('a[href="/admin/board-members"]').first().click();
+  await page.goto("/admin/board-members");
   await expect(page.getByText(member.email)).toBeVisible();
 
   await page

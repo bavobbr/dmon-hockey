@@ -10,6 +10,7 @@ import { Bot, Send, User, ExternalLink, Loader2, MessageSquarePlus, ChevronDown,
 import { useToast } from "@/hooks/use-toast";
 import ReactMarkdown from "react-markdown";
 import { supabase } from "@/integrations/supabase/client";
+import { functionErrorCode } from "@/lib/functionErrors";
 
 interface Message {
   role: "user" | "assistant";
@@ -27,8 +28,10 @@ interface ChatHistory {
   content: string;
 }
 
-const isRateLimited = (error: unknown): boolean =>
-  (error as { context?: { status?: number } } | null)?.context?.status === 429;
+const LIMIT_MESSAGES: Record<string, string> = {
+  rate_limited: "Je hebt even te veel vragen gesteld. Probeer het over enkele minuten opnieuw.",
+  daily_limit: "De regelsassistent heeft vandaag het maximale aantal vragen beantwoord. Probeer het morgen opnieuw.",
+};
 
 export default function RulesAgent() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -90,9 +93,8 @@ export default function RulesAgent() {
       console.error("Chat error:", error);
       toast({
         title: "Fout",
-        description: isRateLimited(error)
-          ? "Je hebt even te veel vragen gesteld. Probeer het over enkele minuten opnieuw."
-          : "Er ging iets mis bij het ophalen van het antwoord. Probeer het opnieuw.",
+        description: LIMIT_MESSAGES[(await functionErrorCode(error)) ?? ""]
+          ?? "Er ging iets mis bij het ophalen van het antwoord. Probeer het opnieuw.",
         variant: "destructive"
       });
       // Remove the user message if the request failed

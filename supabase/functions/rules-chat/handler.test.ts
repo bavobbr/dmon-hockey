@@ -150,15 +150,21 @@ Deno.test(
     const { post, bodies } = setup({
       consume: (key) => (seen.push(key), Promise.resolve(false)),
     });
-    assertEquals(await status(post({ query: "x" })), 429);
+    const res = await post({ query: "x" });
+    assertEquals(
+      [res.status, await res.json()],
+      [429, { error: "rate_limited" }],
+    );
     assertEquals([seen, bodies.length], [["rules-chat:v1"], 0]);
   },
 );
-Deno.test("a reached daily total gives 429", async () => {
+Deno.test("a reached daily total is reported as such", async () => {
   const { post, bodies } = setup({
     consume: (key) => Promise.resolve(key !== "rules-chat:total"),
   });
-  assertEquals([await status(post({ query: "x" })), bodies.length], [429, 0]);
+  const res = await post({ query: "x" });
+  assertEquals([res.status, await res.json()], [429, { error: "daily_limit" }]);
+  assertEquals(bodies.length, 0);
 });
 Deno.test("API and limiter failures give 502 without details", async () => {
   for (const over of [
