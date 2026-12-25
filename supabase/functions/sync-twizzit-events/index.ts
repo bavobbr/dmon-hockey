@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { authorize, defaultAuthDeps } from "../_shared/auth.ts";
+import { readEvents } from "./events.ts";
 
 interface TwizzitEventGroup {
   id: number;
@@ -233,12 +234,7 @@ serve(async (req) => {
       log(`events.request.${label}`, { rid, url });
       const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
       log(`events.response.${label}`, { rid, status: res.status, ok: res.ok });
-      if (!res.ok) {
-        err(`events.failed.${label}`, { rid, status: res.status });
-        return [];
-      }
-      const data = await res.json();
-      const list: TwizzitEvent[] = Array.isArray(data) ? data : data.events || [];
+      const list = await readEvents<TwizzitEvent>(res);
       return list.map((e) => ({ ...e, _typeId: canonicalTypeId }));
     };
 
